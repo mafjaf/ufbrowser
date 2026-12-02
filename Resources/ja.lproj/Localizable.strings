@@ -167,6 +167,16 @@
 "No bookmarks yet" = "ブックマークはまだありません";
 "No downloads yet" = "ダウンロードはまだありません";
 "No history yet" = "履歴はまだありません";
+"No matches" = "一致する項目はありません";
+"Search bookmarks" = "ブックマークを検索";
+"Search history" = "履歴を検索";
+"Clear" = "消去";
+"Clear All" = "すべて消去";
+"Clear all bookmarks?" = "ブックマークをすべて消去しますか？";
+"Clear all history?" = "履歴をすべて消去しますか？";
+"This cannot be undone." = "この操作は取り消せません。";
+"Today" = "今日";
+"Yesterday" = "昨日";
 "Previous Tab" = "前のタブ";
 "Reload" = "再読み込み";
 "Settings…" = "設定…";

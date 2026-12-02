@@ -57,6 +57,10 @@ final class BrowserData: ObservableObject {
         bookmarks.removeAll { $0.id == bookmark.id }
     }
 
+    func clearBookmarks() {
+        bookmarks = []
+    }
+
     func removeHistory(_ entry: HistoryEntry) {
         history.removeAll { $0.id == entry.id }
     }

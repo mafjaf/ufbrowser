@@ -167,6 +167,16 @@
 "No bookmarks yet" = "No bookmarks yet";
 "No downloads yet" = "No downloads yet";
 "No history yet" = "No history yet";
+"No matches" = "No matches";
+"Search bookmarks" = "Search bookmarks";
+"Search history" = "Search history";
+"Clear" = "Clear";
+"Clear All" = "Clear All";
+"Clear all bookmarks?" = "Clear all bookmarks?";
+"Clear all history?" = "Clear all history?";
+"This cannot be undone." = "This cannot be undone.";
+"Today" = "Today";
+"Yesterday" = "Yesterday";
 "Previous Tab" = "Previous Tab";
 "Reload" = "Reload";
 "Settings…" = "Settings…";

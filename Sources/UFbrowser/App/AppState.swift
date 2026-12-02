@@ -270,6 +270,11 @@ final class AppState: ObservableObject {
         bookmarkedURLs.remove(bookmark.urlString)
     }
 
+    func clearBookmarks() {
+        data.clearBookmarks()
+        bookmarkedURLs.removeAll()
+    }
+
     func openInCurrentTab(_ urlString: String) {
         guard let url = URL(string: urlString) else { return }
         if let tab = selectedTab {
