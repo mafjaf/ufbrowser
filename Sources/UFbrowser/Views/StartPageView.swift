@@ -229,6 +229,8 @@ struct StartPageView: View {
                 searchField
             }
 
+            pastVersionsLink
+
             if config.showQuickLinks, !quickLinksData.isEmpty {
                 quickLinks
             }
@@ -343,6 +345,28 @@ struct StartPageView: View {
             RoundedRectangle(cornerRadius: theme.cornerRadius + 11)
                 .stroke(theme.stroke, lineWidth: 1)
         )
+    }
+
+    private var pastVersionsLink: some View {
+        Button {
+            app.openInCurrentTab("https://ultrafg.4l.vc/works/ufbrowser/versions/")
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "clock.arrow.circlepath")
+                    .font(.system(size: 11, weight: .semibold))
+                Text(L10n.tr("Past versions"))
+                    .font(.system(size: 11, weight: .medium))
+            }
+            .foregroundStyle(secondaryText)
+            .padding(.horizontal, 12)
+            .frame(height: 28)
+            .background(
+                Capsule().fill(isWallpaperActive ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(theme.card))
+            )
+            .overlay(Capsule().stroke(theme.stroke, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .help(L10n.tr("Open UFbrowser past versions"))
     }
 
     private var quickLinks: some View {

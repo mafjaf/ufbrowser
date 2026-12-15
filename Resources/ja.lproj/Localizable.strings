@@ -237,3 +237,5 @@
 "Downloading update…" = "アップデートをダウンロード中…";
 "Extracting update…" = "アップデートを展開中…";
 "The app will restart to finish the update." = "アップデート完了のためアプリを再起動します。";
+"Past versions" = "過去バージョン";
+"Open UFbrowser past versions" = "UFbrowser の過去バージョンを開く";
