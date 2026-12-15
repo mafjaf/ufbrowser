@@ -321,6 +321,8 @@ private struct SettingsDetail: View {
             contentContent
         case .network:
             networkContent
+        case .notifications:
+            notificationsContent
         case .advanced:
             advancedContent
         }
@@ -788,6 +790,82 @@ private struct SettingsDetail: View {
                         .foregroundStyle(.red)
                 }
                 Text(L10n.tr("DNS applies to browser traffic only. Reload open pages after changing it."))
+                    .font(.caption)
+                    .foregroundStyle(theme.textSecondary)
+            }
+        }
+    }
+
+    private var notificationsContent: some View {
+        Group {
+            Section(L10n.tr("Notifications")) {
+                Toggle(L10n.tr("Show notifications"), isOn: $data.settings.notifications.enabled)
+                Picker(L10n.tr("Position"), selection: $data.settings.notifications.position) {
+                    ForEach(NotificationPosition.allCases) { position in
+                        Text(position.title).tag(position)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .disabled(!data.settings.notifications.enabled)
+                Text(L10n.tr("Cards appear over the browser window."))
+                    .font(.caption)
+                    .foregroundStyle(theme.textSecondary)
+            }
+
+            Section(L10n.tr("Previous Session")) {
+                Toggle(L10n.tr("Show restore card on launch"), isOn: $data.settings.notifications.showRestorePrompt)
+                    .disabled(!data.settings.notifications.enabled)
+                Toggle(L10n.tr("Hide restore card automatically"), isOn: $data.settings.notifications.autoHideRestorePrompt)
+                    .disabled(!data.settings.notifications.enabled || !data.settings.notifications.showRestorePrompt)
+                if data.settings.notifications.autoHideRestorePrompt {
+                    HStack {
+                        Text(L10n.tr("Delay"))
+                        Slider(value: $data.settings.notifications.restoreAutoHideDelay, in: 5...120, step: 5)
+                        Text("\(Int(data.settings.notifications.restoreAutoHideDelay))s")
+                            .monospacedDigit()
+                            .frame(width: 42, alignment: .trailing)
+                    }
+                    .disabled(!data.settings.notifications.enabled || !data.settings.notifications.showRestorePrompt)
+                }
+                if let snapshot = app.pendingRestore {
+                    HStack {
+                        Text(L10n.format("%d tabs", Int32(snapshot.tabs.count)))
+                            .font(.caption)
+                            .foregroundStyle(theme.textSecondary)
+                        Spacer(minLength: 0)
+                        Button(L10n.tr("Restore Now")) {
+                            app.restorePreviousSession()
+                        }
+                        Button(L10n.tr("Discard"), role: .destructive) {
+                            app.dismissRestorePrompt()
+                        }
+                    }
+                } else {
+                    Text(L10n.tr("No previous session to restore."))
+                        .font(.caption)
+                        .foregroundStyle(theme.textSecondary)
+                }
+                Text(L10n.tr("If the restore card is hidden, use Tabs > Restore Previous Session."))
+                    .font(.caption)
+                    .foregroundStyle(theme.textSecondary)
+            }
+
+            Section(L10n.tr("Updates")) {
+                Toggle(L10n.tr("Show update card"), isOn: $data.settings.notifications.showUpdateBanner)
+                    .disabled(!data.settings.notifications.enabled)
+                Toggle(L10n.tr("Hide update card automatically"), isOn: $data.settings.notifications.autoHideUpdateBanner)
+                    .disabled(!data.settings.notifications.enabled || !data.settings.notifications.showUpdateBanner)
+                if data.settings.notifications.autoHideUpdateBanner {
+                    HStack {
+                        Text(L10n.tr("Delay"))
+                        Slider(value: $data.settings.notifications.updateAutoHideDelay, in: 5...120, step: 5)
+                        Text("\(Int(data.settings.notifications.updateAutoHideDelay))s")
+                            .monospacedDigit()
+                            .frame(width: 42, alignment: .trailing)
+                    }
+                    .disabled(!data.settings.notifications.enabled || !data.settings.notifications.showUpdateBanner)
+                }
+                Text(L10n.tr("Update installs remain available in Advanced."))
                     .font(.caption)
                     .foregroundStyle(theme.textSecondary)
             }

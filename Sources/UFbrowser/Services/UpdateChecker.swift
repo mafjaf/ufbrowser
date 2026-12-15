@@ -42,7 +42,10 @@ final class UpdateChecker: ObservableObject {
 
     @Published var isChecking = false
     @Published var isInstalling = false
-    @Published var availableRelease: UpdateRelease?
+    @Published var availableRelease: UpdateRelease? {
+        didSet { isBannerVisible = availableRelease != nil }
+    }
+    @Published private(set) var isBannerVisible = false
     @Published var status: String?
     @Published var errorMessage: String?
 
@@ -90,6 +93,10 @@ final class UpdateChecker: ObservableObject {
                 errorMessage = error.localizedDescription
             }
         }
+    }
+
+    func hideBanner() {
+        isBannerVisible = false
     }
 
     func dismissUpdate() {

@@ -8,8 +8,12 @@ final class AppState: ObservableObject {
     let data = BrowserData()
     let downloads = DownloadManager()
 
-    @Published var tabs: [BrowserTab] = []
-    @Published var selectedTabID: UUID?
+    @Published var tabs: [BrowserTab] = [] {
+        didSet { scheduleSessionSave() }
+    }
+    @Published var selectedTabID: UUID? {
+        didSet { scheduleSessionSave() }
+    }
     @Published var addressText: String = ""
     @Published var showSidebar: Bool = false
     @Published var sidebarSection: SidebarSection = .bookmarks
@@ -18,10 +22,22 @@ final class AppState: ObservableObject {
     @Published var bookmarkedURLs: Set<String> = []
     @Published var dnsProxyPort: UInt16?
     @Published var dnsError: String?
+    @Published private(set) var pendingRestore: SessionSnapshot?
+    @Published private(set) var isRestoreBannerVisible = false
 
     var isEditingAddress = false
 
     private var discardWork: [UUID: DispatchWorkItem] = [:]
+    private var sessionSaveWork: DispatchWorkItem?
+    private var isRestoringSession = false
+    private var hasUserActedSinceRestorePrompt = false
+    private var closedTabs: [ClosedTab] = []
+    private var terminationObserver: NSObjectProtocol?
+
+    private struct ClosedTab {
+        let url: URL?
+        let title: String
+    }
 
     lazy var factory: WebViewFactory = {
         let factory = WebViewFactory(data: data, downloads: downloads)
@@ -33,6 +49,7 @@ final class AppState: ObservableObject {
             if tab.id == self.selectedTabID, !self.isEditingAddress {
                 self.addressText = tab.url?.absoluteString ?? ""
             }
+            self.scheduleSessionSave()
         }
         return factory
     }()
@@ -45,7 +62,20 @@ final class AppState: ObservableObject {
         ContentBlockerService.shared.load { [weak self] in
             self?.applyBlockerToAllTabs()
         }
+        pendingRestore = SessionStore.load()
+        isRestoreBannerVisible = pendingRestore != nil
+            && data.settings.notifications.enabled
+            && data.settings.notifications.showRestorePrompt
         openInitialTab()
+        terminationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.saveSessionNow()
+            }
+        }
         Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             guard let self else { return }
@@ -86,6 +116,7 @@ final class AppState: ObservableObject {
 
     @discardableResult
     func newTab(url: URL? = nil, isPrivate: Bool = false) -> BrowserTab {
+        hasUserActedSinceRestorePrompt = true
         let tab = BrowserTab(url: url, isPrivate: isPrivate)
         tabs.append(tab)
         select(tab)
@@ -123,7 +154,95 @@ final class AppState: ObservableObject {
         }
     }
 
+    func restorePreviousSession() {
+        guard let snapshot = pendingRestore else { return }
+        pendingRestore = nil
+        isRestoreBannerVisible = false
+        hasUserActedSinceRestorePrompt = true
+        sessionSaveWork?.cancel()
+        isRestoringSession = true
+
+        if tabs.count == 1,
+           let current = tabs.first,
+           current.kind == .web,
+           !current.isPrivate,
+           current.webView == nil {
+            factory.discard(current)
+            tabs.removeAll { $0.id == current.id }
+            selectedTabID = nil
+        }
+
+        var restored: [BrowserTab] = []
+        for entry in snapshot.tabs {
+            let url = restorableURL(from: entry.urlString)
+            let tab = BrowserTab(url: url)
+            tab.title = entry.title
+            if let url {
+                tab.pendingURL = url
+            }
+            tabs.append(tab)
+            restored.append(tab)
+        }
+
+        if restored.isEmpty {
+            isRestoringSession = false
+            openInitialTab()
+            saveSessionNow()
+            return
+        }
+
+        let index = min(max(snapshot.selectedIndex, 0), restored.count - 1)
+        select(restored[index])
+
+        isRestoringSession = false
+        saveSessionNow()
+    }
+
+    func dismissRestorePrompt() {
+        guard pendingRestore != nil else { return }
+        pendingRestore = nil
+        isRestoreBannerVisible = false
+        hasUserActedSinceRestorePrompt = true
+        sessionSaveWork?.cancel()
+        saveSessionNow()
+    }
+
+    func hideRestoreBanner() {
+        guard pendingRestore != nil else { return }
+        isRestoreBannerVisible = false
+    }
+
+    func presentRestoreBannerIfNeeded() {
+        guard pendingRestore != nil,
+              data.settings.notifications.enabled,
+              data.settings.notifications.showRestorePrompt
+        else {
+            return
+        }
+        isRestoreBannerVisible = true
+    }
+
+    func reopenClosedTab() {
+        guard let closed = closedTabs.popLast() else { return }
+        hasUserActedSinceRestorePrompt = true
+        let tab = BrowserTab(url: closed.url)
+        tab.title = closed.title
+        tabs.append(tab)
+        select(tab)
+    }
+
+    private func restorableURL(from value: String?) -> URL? {
+        guard let value, !value.isEmpty, let url = URL(string: value) else { return nil }
+        guard let scheme = url.scheme?.lowercased(),
+              ["http", "https", "file", "data", "about"].contains(scheme)
+        else {
+            return nil
+        }
+        return url
+    }
+
     func openSettingsTab() {
+        hasUserActedSinceRestorePrompt = true
         if let existing = tabs.first(where: { $0.kind == .settings }) {
             select(existing)
             return
@@ -152,6 +271,13 @@ final class AppState: ObservableObject {
     func closeTab(_ tab: BrowserTab) {
         cancelDiscard(tab)
         guard let index = tabs.firstIndex(where: { $0.id == tab.id }) else { return }
+        hasUserActedSinceRestorePrompt = true
+        if tab.kind == .web && !tab.isPrivate {
+            closedTabs.append(ClosedTab(url: tab.url, title: tab.title))
+            if closedTabs.count > 20 {
+                closedTabs.removeFirst(closedTabs.count - 20)
+            }
+        }
         let wasSelected = tab.id == selectedTabID
         tabs.remove(at: index)
         factory.discard(tab)
@@ -198,6 +324,7 @@ final class AppState: ObservableObject {
     func navigate(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let tab = selectedTab else { return }
+        hasUserActedSinceRestorePrompt = true
 
         let url: URL?
         if let direct = URL(string: trimmed),
@@ -228,6 +355,7 @@ final class AppState: ObservableObject {
         if tab.id == selectedTabID {
             addressText = url.absoluteString
         }
+        scheduleSessionSave()
     }
 
     func goBack() {
@@ -277,6 +405,7 @@ final class AppState: ObservableObject {
 
     func openInCurrentTab(_ urlString: String) {
         guard let url = URL(string: urlString) else { return }
+        hasUserActedSinceRestorePrompt = true
         if let tab = selectedTab {
             load(url, in: tab)
         } else {
@@ -334,6 +463,34 @@ final class AppState: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
             NSApp.terminate(nil)
         }
+    }
+
+    private func scheduleSessionSave() {
+        guard canSaveSession else { return }
+        sessionSaveWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            Task { @MainActor in
+                self?.saveSessionNow()
+            }
+        }
+        sessionSaveWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
+    }
+
+    private var canSaveSession: Bool {
+        !isRestoringSession && (pendingRestore == nil || hasUserActedSinceRestorePrompt)
+    }
+
+    private func saveSessionNow() {
+        guard canSaveSession else { return }
+        let webTabs = tabs.filter { $0.kind == .web && !$0.isPrivate }
+        let selectedIndex = webTabs.firstIndex { $0.id == selectedTabID } ?? 0
+        let safeIndex = webTabs.isEmpty ? 0 : min(max(selectedIndex, 0), webTabs.count - 1)
+        let snapshot = SessionSnapshot(
+            tabs: webTabs.map { SessionTab(urlString: $0.url?.absoluteString, title: $0.title) },
+            selectedIndex: safeIndex
+        )
+        SessionStore.save(snapshot)
     }
 
     private func scheduleDiscards(except active: BrowserTab) {

@@ -20,52 +20,84 @@ struct BrowserRootView: View {
         .environment(\.browserTheme, theme)
         .tint(theme.accent)
         .preferredColorScheme(preferredScheme)
-        .overlay(alignment: .topTrailing) {
-            updateBanner
+        .overlay(alignment: notificationAlignment) {
+            VStack(alignment: notificationHorizontalAlignment, spacing: 8) {
+                updateNotification
+                restoreNotification
+            }
+            .padding(notificationPadding)
+        }
+        .task(id: updateAutoHideKey) {
+            guard notifications.enabled,
+                  notifications.showUpdateBanner,
+                  notifications.autoHideUpdateBanner,
+                  updater.isBannerVisible,
+                  updater.availableRelease != nil
+            else {
+                return
+            }
+            let delay = max(1, notifications.updateAutoHideDelay)
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            updater.hideBanner()
+        }
+        .task(id: restoreAutoHideKey) {
+            guard notifications.enabled,
+                  notifications.showRestorePrompt,
+                  notifications.autoHideRestorePrompt,
+                  app.isRestoreBannerVisible,
+                  app.pendingRestore != nil
+            else {
+                return
+            }
+            let delay = max(1, notifications.restoreAutoHideDelay)
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            app.hideRestoreBanner()
+        }
+        .onChange(of: data.settings.notifications.enabled) { _, _ in
+            app.presentRestoreBannerIfNeeded()
+        }
+        .onChange(of: data.settings.notifications.showRestorePrompt) { _, _ in
+            app.presentRestoreBannerIfNeeded()
         }
     }
 
     @ViewBuilder
-    private var updateBanner: some View {
-        if let release = updater.availableRelease {
-            HStack(spacing: 10) {
-                Image(systemName: "arrow.down.circle.fill")
-                    .foregroundStyle(theme.accent)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.tr("Update Available"))
-                        .font(.system(size: 12, weight: .semibold))
-                    Text(L10n.format("Version %@", release.version))
-                        .font(.system(size: 11))
-                        .foregroundStyle(theme.textSecondary)
-                }
-                if updater.isInstalling {
-                    ProgressView()
-                        .controlSize(.small)
-                } else {
-                    Button(L10n.tr("Install")) {
-                        updater.install(release)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                }
-                Button {
-                    updater.dismissUpdate()
-                } label: {
-                    Image(systemName: "xmark")
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(theme.textSecondary)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(theme.stroke, lineWidth: 1)
+    private var updateNotification: some View {
+        if notifications.enabled,
+           notifications.showUpdateBanner,
+           updater.isBannerVisible,
+           let release = updater.availableRelease {
+            NotificationCard(
+                icon: "arrow.down.circle.fill",
+                title: L10n.tr("Update Available"),
+                subtitle: L10n.format("Version %@", release.version),
+                actionTitle: L10n.tr("Install"),
+                theme: theme,
+                isActionEnabled: !updater.isInstalling,
+                isLoading: updater.isInstalling,
+                action: { updater.install(release) },
+                onDismiss: { updater.dismissUpdate() }
             )
-            .shadow(color: .black.opacity(0.2), radius: 12, y: 4)
-            .padding(.top, 48)
-            .padding(.trailing, 16)
+        }
+    }
+
+    @ViewBuilder
+    private var restoreNotification: some View {
+        if notifications.enabled,
+           notifications.showRestorePrompt,
+           app.isRestoreBannerVisible,
+           let snapshot = app.pendingRestore {
+            NotificationCard(
+                icon: "clock.arrow.circlepath",
+                title: L10n.tr("Previous Session"),
+                subtitle: L10n.format("%d tabs", Int32(snapshot.tabs.count)),
+                actionTitle: L10n.tr("Restore"),
+                theme: theme,
+                action: { app.restorePreviousSession() },
+                onDismiss: { app.dismissRestorePrompt() }
+            )
         }
     }
 
@@ -83,6 +115,48 @@ struct BrowserRootView: View {
 
     private var theme: BrowserTheme {
         BrowserTheme.resolve(data.settings.theme, scheme: resolvedScheme)
+    }
+
+    private var notifications: NotificationConfig {
+        data.settings.notifications
+    }
+
+    private var notificationAlignment: Alignment {
+        switch notifications.position {
+        case .topTrailing: return .topTrailing
+        case .topLeading: return .topLeading
+        case .bottomTrailing: return .bottomTrailing
+        case .bottomLeading: return .bottomLeading
+        }
+    }
+
+    private var notificationHorizontalAlignment: HorizontalAlignment {
+        switch notifications.position {
+        case .topTrailing, .bottomTrailing: return .trailing
+        case .topLeading, .bottomLeading: return .leading
+        }
+    }
+
+    private var notificationPadding: EdgeInsets {
+        switch notifications.position {
+        case .topTrailing:
+            return EdgeInsets(top: 48, leading: 0, bottom: 0, trailing: 16)
+        case .topLeading:
+            return EdgeInsets(top: 48, leading: 16, bottom: 0, trailing: 0)
+        case .bottomTrailing:
+            return EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 16)
+        case .bottomLeading:
+            return EdgeInsets(top: 0, leading: 16, bottom: 16, trailing: 0)
+        }
+    }
+
+    private var updateAutoHideKey: String {
+        "\(notifications.enabled)-\(notifications.showUpdateBanner)-\(notifications.autoHideUpdateBanner)-\(notifications.updateAutoHideDelay)-\(updater.availableRelease?.id ?? "none")-\(updater.isBannerVisible)"
+    }
+
+    private var restoreAutoHideKey: String {
+        let savedAt = app.pendingRestore?.savedAt.timeIntervalSince1970 ?? 0
+        return "\(notifications.enabled)-\(notifications.showRestorePrompt)-\(notifications.autoHideRestorePrompt)-\(notifications.restoreAutoHideDelay)-\(savedAt)-\(app.isRestoreBannerVisible)"
     }
 
     private var topLayout: some View {

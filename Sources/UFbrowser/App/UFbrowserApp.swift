@@ -18,7 +18,7 @@ struct UFbrowserApp: App {
 }
 
 struct AppCommands: Commands {
-    let app: AppState
+    @ObservedObject var app: AppState
 
     var body: some Commands {
         CommandGroup(after: .appInfo) {
@@ -50,6 +50,11 @@ struct AppCommands: Commands {
         }
 
         CommandMenu(L10n.tr("Tabs")) {
+            Button(L10n.tr("Reopen Closed Tab")) { app.reopenClosedTab() }
+                .keyboardShortcut("t", modifiers: [.command, .shift])
+            Button(L10n.tr("Restore Previous Session")) { app.restorePreviousSession() }
+                .disabled(app.pendingRestore == nil)
+            Divider()
             Button(L10n.tr("Next Tab")) { app.nextTab() }
                 .keyboardShortcut("]", modifiers: [.command, .shift])
             Button(L10n.tr("Previous Tab")) { app.previousTab() }

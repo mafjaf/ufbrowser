@@ -157,6 +157,10 @@
 "Cancel" = "キャンセル";
 "Cancelled" = "キャンセル済み";
 "Close Tab" = "タブを閉じる";
+"Reopen Closed Tab" = "閉じたタブを開く";
+"Previous Session" = "前回のセッション";
+"Restore" = "復元";
+"%d tabs" = "%d 個のタブ";
 "Download failed" = "ダウンロードに失敗しました";
 "Failed" = "失敗";
 "Focus Address Bar" = "アドレスバーに移動";
@@ -239,3 +243,23 @@
 "The app will restart to finish the update." = "アップデート完了のためアプリを再起動します。";
 "Past versions" = "過去バージョン";
 "Open UFbrowser past versions" = "UFbrowser の過去バージョンを開く";
+
+"Notifications" = "通知";
+"Restore and update cards." = "復元とアップデートのカード。";
+"Show notifications" = "通知を表示";
+"Cards appear over the browser window." = "カードはブラウザウィンドウ上に表示されます。";
+"Position" = "表示位置";
+"Top Right" = "右上";
+"Top Left" = "左上";
+"Bottom Right" = "右下";
+"Bottom Left" = "左下";
+"Show restore card on launch" = "起動時に復元カードを表示";
+"Hide restore card automatically" = "復元カードを自動で隠す";
+"Restore Now" = "今すぐ復元";
+"Discard" = "破棄";
+"No previous session to restore." = "復元できる前回のセッションはありません。";
+"If the restore card is hidden, use Tabs > Restore Previous Session." = "復元カードを隠した場合は、「タブ > 前回のセッションを復元」から復元できます。";
+"Show update card" = "アップデートカードを表示";
+"Hide update card automatically" = "アップデートカードを自動で隠す";
+"Update installs remain available in Advanced." = "アップデートのインストールは「詳細」から引き続き実行できます。";
+"Restore Previous Session" = "前回のセッションを復元";

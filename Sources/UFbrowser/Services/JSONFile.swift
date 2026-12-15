@@ -14,7 +14,9 @@ enum JSONFile {
     static func load<T: Decodable>(_ name: String, as type: T.Type, default defaultValue: T) -> T {
         let url = supportDirectory.appendingPathComponent(name)
         guard let data = try? Data(contentsOf: url) else { return defaultValue }
-        return (try? JSONDecoder().decode(T.self, from: data)) ?? defaultValue
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return (try? decoder.decode(T.self, from: data)) ?? defaultValue
     }
 
     static func save<T: Encodable>(_ value: T, to name: String) {

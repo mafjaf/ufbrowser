@@ -157,6 +157,10 @@
 "Cancel" = "Cancel";
 "Cancelled" = "Cancelled";
 "Close Tab" = "Close Tab";
+"Reopen Closed Tab" = "Reopen Closed Tab";
+"Previous Session" = "Previous Session";
+"Restore" = "Restore";
+"%d tabs" = "%d tabs";
 "Download failed" = "Download failed";
 "Failed" = "Failed";
 "Focus Address Bar" = "Focus Address Bar";
@@ -239,3 +243,23 @@
 "The app will restart to finish the update." = "The app will restart to finish the update.";
 "Past versions" = "Past versions";
 "Open UFbrowser past versions" = "Open UFbrowser past versions";
+
+"Notifications" = "Notifications";
+"Restore and update cards." = "Restore and update cards.";
+"Show notifications" = "Show notifications";
+"Cards appear over the browser window." = "Cards appear over the browser window.";
+"Position" = "Position";
+"Top Right" = "Top Right";
+"Top Left" = "Top Left";
+"Bottom Right" = "Bottom Right";
+"Bottom Left" = "Bottom Left";
+"Show restore card on launch" = "Show restore card on launch";
+"Hide restore card automatically" = "Hide restore card automatically";
+"Restore Now" = "Restore Now";
+"Discard" = "Discard";
+"No previous session to restore." = "No previous session to restore.";
+"If the restore card is hidden, use Tabs > Restore Previous Session." = "If the restore card is hidden, use Tabs > Restore Previous Session.";
+"Show update card" = "Show update card";
+"Hide update card automatically" = "Hide update card automatically";
+"Update installs remain available in Advanced." = "Update installs remain available in Advanced.";
+"Restore Previous Session" = "Restore Previous Session";

@@ -170,6 +170,24 @@ enum EffectsLevel: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+enum NotificationPosition: String, Codable, CaseIterable, Identifiable {
+    case topTrailing
+    case topLeading
+    case bottomTrailing
+    case bottomLeading
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .topTrailing: return L10n.tr("Top Right")
+        case .topLeading: return L10n.tr("Top Left")
+        case .bottomTrailing: return L10n.tr("Bottom Right")
+        case .bottomLeading: return L10n.tr("Bottom Left")
+        }
+    }
+}
+
 enum AppLanguage: String, Codable, CaseIterable, Identifiable {
     case system
     case japanese
@@ -524,6 +542,46 @@ struct UpdateConfig: Codable, Equatable {
     }
 }
 
+struct NotificationConfig: Codable, Equatable {
+    var enabled: Bool = true
+    var showRestorePrompt: Bool = true
+    var autoHideRestorePrompt: Bool = false
+    var restoreAutoHideDelay: Double = 20
+    var showUpdateBanner: Bool = true
+    var autoHideUpdateBanner: Bool = false
+    var updateAutoHideDelay: Double = 15
+    var position: NotificationPosition = .topTrailing
+
+    init() {}
+
+    private enum CodingKeys: String, CodingKey {
+        case enabled
+        case showRestorePrompt
+        case autoHideRestorePrompt
+        case restoreAutoHideDelay
+        case showUpdateBanner
+        case autoHideUpdateBanner
+        case updateAutoHideDelay
+        case position
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = NotificationConfig.value(container, .enabled, true)
+        showRestorePrompt = NotificationConfig.value(container, .showRestorePrompt, true)
+        autoHideRestorePrompt = NotificationConfig.value(container, .autoHideRestorePrompt, false)
+        restoreAutoHideDelay = min(max(NotificationConfig.value(container, .restoreAutoHideDelay, 20), 5), 120)
+        showUpdateBanner = NotificationConfig.value(container, .showUpdateBanner, true)
+        autoHideUpdateBanner = NotificationConfig.value(container, .autoHideUpdateBanner, false)
+        updateAutoHideDelay = min(max(NotificationConfig.value(container, .updateAutoHideDelay, 15), 5), 120)
+        position = NotificationConfig.value(container, .position, .topTrailing)
+    }
+
+    private static func value<T: Decodable>(_ container: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys, _ fallback: T) -> T {
+        ((try? container.decodeIfPresent(T.self, forKey: key)) ?? nil) ?? fallback
+    }
+}
+
 struct BrowserSettings: Codable {
     var language: AppLanguage = .system
     var searchEngine: SearchEngine = .google
@@ -542,6 +600,7 @@ struct BrowserSettings: Codable {
     var effects: EffectsConfig = EffectsConfig()
     var dns: DNSConfig = DNSConfig()
     var updates: UpdateConfig = UpdateConfig()
+    var notifications: NotificationConfig = NotificationConfig()
 
     init() {}
 
@@ -563,6 +622,7 @@ struct BrowserSettings: Codable {
         case effects
         case dns
         case updates
+        case notifications
     }
 
     init(from decoder: Decoder) throws {
@@ -584,6 +644,7 @@ struct BrowserSettings: Codable {
         effects = BrowserSettings.value(container, .effects, EffectsConfig())
         dns = BrowserSettings.value(container, .dns, DNSConfig())
         updates = BrowserSettings.value(container, .updates, UpdateConfig())
+        notifications = BrowserSettings.value(container, .notifications, NotificationConfig())
 
         if discardDelay < 0 {
             discardDelay = 0

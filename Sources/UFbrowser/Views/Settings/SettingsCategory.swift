@@ -9,6 +9,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
     case performance
     case content
     case network
+    case notifications
     case advanced
 
     var id: String { rawValue }
@@ -23,6 +24,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
         case .performance: return L10n.tr("Performance")
         case .content: return L10n.tr("Content")
         case .network: return L10n.tr("Network")
+        case .notifications: return L10n.tr("Notifications")
         case .advanced: return L10n.tr("Advanced")
         }
     }
@@ -37,6 +39,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
         case .performance: return L10n.tr("Tab discarding and memory.")
         case .content: return L10n.tr("Blocking and userscripts.")
         case .network: return L10n.tr("DNS over HTTPS and connectivity.")
+        case .notifications: return L10n.tr("Restore and update cards.")
         case .advanced: return L10n.tr("Updates, user agent, and settings files.")
         }
     }
@@ -51,6 +54,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
         case .performance: return "speedometer"
         case .content: return "shield.lefthalf.filled"
         case .network: return "network"
+        case .notifications: return "bell.badge"
         case .advanced: return "gearshape.2"
         }
     }
@@ -58,7 +62,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
     var showsPreview: Bool {
         switch self {
         case .appearance, .layout, .startPage: return true
-        case .general, .search, .performance, .content, .network, .advanced: return false
+        case .general, .search, .performance, .content, .network, .notifications, .advanced: return false
         }
     }
 }
@@ -130,6 +134,14 @@ enum SettingsSearchIndex {
         SettingsSearchEntry(id: "dns-server", category: .network, title: L10n.tr("DNS server IP"), keywords: ["dns", "server", "ip", "8.8.8.8", "1.1.1.1", "DNS", "サーバー", "IP"]),
         SettingsSearchEntry(id: "doh-url", category: .network, title: L10n.tr("DoH URL"), keywords: ["doh", "dns over https", "url", "server", "DNS", "サーバー"]),
         SettingsSearchEntry(id: "dns-fallback", category: .network, title: L10n.tr("Fall back to system DNS"), keywords: ["fallback", "system", "dns", "フォールバック", "システム"]),
+
+        SettingsSearchEntry(id: "cat-notifications", category: .notifications, title: L10n.tr("Notifications"), keywords: ["notifications", "banner", "alert", "通知", "バナー"]),
+        SettingsSearchEntry(id: "notification-enabled", category: .notifications, title: L10n.tr("Show notifications"), keywords: ["notifications", "enable", "banner", "通知", "表示"]),
+        SettingsSearchEntry(id: "notification-position", category: .notifications, title: L10n.tr("Position"), keywords: ["position", "placement", "corner", "位置", "場所", "隅"]),
+        SettingsSearchEntry(id: "restore-prompt", category: .notifications, title: L10n.tr("Show restore card on launch"), keywords: ["restore", "session", "tabs", "復元", "セッション", "タブ"]),
+        SettingsSearchEntry(id: "restore-auto-hide", category: .notifications, title: L10n.tr("Hide restore card automatically"), keywords: ["restore", "auto hide", "delay", "復元", "自動", "非表示"]),
+        SettingsSearchEntry(id: "update-banner", category: .notifications, title: L10n.tr("Show update card"), keywords: ["update", "banner", "アップデート", "更新", "通知"]),
+        SettingsSearchEntry(id: "update-auto-hide", category: .notifications, title: L10n.tr("Hide update card automatically"), keywords: ["update", "auto hide", "delay", "アップデート", "自動", "非表示"]),
 
         SettingsSearchEntry(id: "cat-advanced", category: .advanced, title: L10n.tr("Advanced"), keywords: ["advanced", "user agent", "files", "詳細", "上級者"]),
         SettingsSearchEntry(id: "updates", category: .advanced, title: L10n.tr("Updates"), keywords: ["update", "updates", "github", "release", "アップデート", "更新"]),
